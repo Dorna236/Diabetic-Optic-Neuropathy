@@ -1,0 +1,69 @@
+turtles-own [
+  condition ; "diabetic" or "control"
+  malat1-level
+  bax-level
+  bcl2-level
+  casp3-level
+  apoptosis-risk
+]
+
+to setup
+  clear-all
+  create-turtles 100 [
+    setxy random-xcor random-ycor
+    set condition one-of ["diabetic" "control"]
+    
+    if condition = "diabetic" [
+      set malat1-level 80       ; UP
+      set bax-level 70          ; UP
+      set bcl2-level 30         ; DOWN
+      set casp3-level 60        ; ACTIVE 
+      set color red
+    ]
+    
+    if condition = "control" [
+      set malat1-level 50
+      set bax-level 40
+      set bcl2-level 60
+      set casp3-level 30
+      set color green
+    ]
+    
+    set apoptosis-risk 0
+  ]
+  reset-ticks
+end
+
+to go
+  ask turtles with [condition = "diabetic"] [
+    if ticks <= 35 [
+      set malat1-level malat1-level - 0.5
+      set bax-level bax-level - 0.4
+      set bcl2-level bcl2-level + 0.3
+      set casp3-level casp3-level - 0.4
+    ]
+    set apoptosis-risk (bax-level / (bcl2-level + 0.1)) + (casp3-level / 100)
+  ]
+
+  ask turtles with [condition = "diabetic"] [
+    ifelse apoptosis-risk < 2.5 [
+      set color blue
+    ] [
+      set color red
+    ]
+  ]
+
+  let diabetic-risk mean [apoptosis-risk] of turtles with [condition = "diabetic"]
+  let control-risk mean [apoptosis-risk] of turtles with [condition = "control"]
+
+  print (word "Tick: " ticks " | Diabetic Risk: " diabetic-risk " | Control Risk: " control-risk)
+
+  ;; DATA SAVE
+  file-open "apoptosis_risk_data.csv"
+  if ticks = 0 [ file-print "tick,diabetic-risk,control-risk" ] ;; 
+  file-print (word ticks "," diabetic-risk "," control-risk)
+  file-close
+
+  if ticks >= 35 [ stop ]
+  tick
+end
